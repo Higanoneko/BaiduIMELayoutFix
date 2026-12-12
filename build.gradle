@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application' version '9.4.0'
+}
+
+def moduleId = 'dev.hgnk.bimelayoutfix'
+
+android {
+    namespace = moduleId
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = moduleId
+        minSdk = 33
+        targetSdk = 37
+        versionCode = 3
+        versionName = '1.0.1'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // LSPosed provides this API inside the target process.
+    compileOnly 'io.github.libxposed:api:102.0.0@aar'
+    testImplementation 'junit:junit:4.13.2'
+}
