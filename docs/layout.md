@@ -23,9 +23,9 @@ parentPanel
 
 ### 在测量阶段纠正重复扣减
 
-[BaiduLayout](../src/main/java/dev/hgnk/bimelayoutfix/BaiduLayout.java) 限定进程和包名。[LayoutHooks](../src/main/java/dev/hgnk/bimelayoutfix/LayoutHooks.java) 在百度完成原始测量后、布局前检查当前视图。全屏文字提取模式、无约束测量、底栏缺失或隐藏、父子层级不匹配时都跳过。
+[BaiduLayout](../src/main/kotlin/dev/hgnk/bimelayoutfix/BaiduLayout.kt) 限定进程和包名。[LayoutHooks](../src/main/kotlin/dev/hgnk/bimelayoutfix/LayoutHooks.kt) 在百度完成原始测量后、布局前检查当前视图。全屏文字提取模式、无约束测量、底栏缺失或隐藏、父子层级不匹配时都跳过。
 
-剩余判断集中在 [LayoutRules](../src/main/java/dev/hgnk/bimelayoutfix/LayoutRules.java)。上限必须为正，按键区高度必须大于 1 px。固定高度路径要求父容器高度等于测量上限。1.1.0 也认可本模块设置权重后由父布局分配的最终高度。仅当测量结果为负，或者扣掉的高度正好等于按键区测量高度时，才恢复到上限。保留原宽度和百度对子视图的测量结果。
+剩余判断集中在 [LayoutRules](../src/main/kotlin/dev/hgnk/bimelayoutfix/LayoutRules.kt)。上限必须为正，按键区高度必须大于 1 px。固定高度路径要求父容器高度等于测量上限。1.1.0 也认可本模块设置权重后由父布局分配的最终高度。仅当测量结果为负，或者扣掉的高度正好等于按键区测量高度时，才恢复到上限。保留原宽度和百度对子视图的测量结果。
 
 | 示例 | 测量上限 | 按键高度 | 百度测量值 | 修正后 |
 | --- | ---: | ---: | ---: | ---: |
@@ -93,7 +93,7 @@ HyperClipFix 2.0.13 中有一条通用路径，会在父子高度差大于 50 px
 
 本轮对照中，第一次按键后，百度在键盘面板之外的提示层 `HintContainerView` 高度变为 2480 px。旧固定区仍是 1339 px，按键区和底栏分别为 789 px 和 165 px。此时的空白是 `2480 − 1339 − 789 − 165 = 187 px`。1.0.3 的第一次布局回调确实看到了该值，随后把固定高度改成 1526 px，下一轮间隙归零。这个中间状态并不表示屏幕一定显示了错误帧。
 
-[PanelSpace](../src/main/java/dev/hgnk/bimelayoutfix/PanelSpace.java) 在系统首次分配正的固定高度、三个区域已经上下连续时，才把上方的 `fullscreenArea` 调为高度 0、权重 1。纵向 `LinearLayout` 随后按当前窗口、键盘和底栏尺寸分配剩余高度。未移动 `extractArea`，也未覆盖百度的可触摸区域或上报边界。小米版在候选测量中有自己的约束判断，这里的父布局处理是标准版的适配策略。
+[PanelSpace](../src/main/kotlin/dev/hgnk/bimelayoutfix/PanelSpace.kt) 在系统首次分配正的固定高度、三个区域已经上下连续时，才把上方的 `fullscreenArea` 调为高度 0、权重 1。纵向 `LinearLayout` 随后按当前窗口、键盘和底栏尺寸分配剩余高度。未移动 `extractArea`，也未覆盖百度的可触摸区域或上报边界。小米版在候选测量中有自己的约束判断，这里的父布局处理是标准版的适配策略。
 
 - 只处理本模块接管的视图和参数对象。第一次试测可能临时使用 `WRAP_CONTENT`，此时保留百度的计算。只有参数回到本模块设置的 0 高度、权重 1 时，才将分配后的测量上限用作候选区预算。
 - 其他可见占位、按键或底栏另有权重、不连续布局、1 px 浮窗占位均不接管。全屏文字提取模式由系统管理。底栏隐藏时释放原有预留，其他组件已替换的权重参数不还原。
@@ -124,7 +124,17 @@ HyperClipFix 2.0.13 中有一条通用路径，会在父子高度差大于 50 px
 
 关闭提示线时组件直接写入零。另有 60 px 来自旧目标 SDK 窗口预留的导航区。上述尺寸随设备和布局变化。
 
-[GestureBar](../src/main/java/dev/hgnk/bimelayoutfix/GestureBar.java) 在原始 `onComputeInsets` 返回后读取实际视图位置。仅当底部导航区存在、下外边距为正且与间隙相等时清除该外边距。对于目标 SDK 低于 35 的窗口，还会核对已预留的高度与导航区是否相等，再让手势线叠在底栏上。退出时恢复窗口设置。系统隐藏底栏后，`PanelSpace` 释放先前跟踪过的同一容器的预留。
+[GestureBar](../src/main/kotlin/dev/hgnk/bimelayoutfix/GestureBar.kt) 在原始 `onComputeInsets` 返回后读取实际视图位置。仅当底部导航区存在、下外边距为正且与间隙相等时清除该外边距。对于目标 SDK 低于 35 的窗口，还会核对已预留的高度与导航区是否相等，再让手势线叠在底栏上。退出时恢复窗口设置。系统隐藏底栏后，`PanelSpace` 释放先前跟踪过的同一容器的预留。
+
+## 玻璃磨砂效果下的快捷图标
+
+在标准版 13.4.0.13 开启磨砂效果后，左右按钮仍各占 90 × 90 px，父容器仍可点击。系统插件 5.7.8 用 `ImageView.background` 存放图标，着色由 `backgroundTintList` 提供。百度的 `ImeGlassController` 在绘制前递归将背景改为透明色，两种遍历路径都可能把原图标替换成透明的 `ColorDrawable`。所以布局检查可以全部通过，两个按钮却看不见。
+
+[GlassHook](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassHook.kt) 在首次绘制前按唯一静态签名 `boolean (ImeService, int, int)` 找到磨砂处理的外层方法。遇到旧版本没有控制器、签名缺失或有多个匹配时跳过这项修复。它不依赖混淆方法名，也不拦截全局 `View.setBackgroundColor`。
+
+[GlassButtons](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassButtons.kt) 只在 `miui_bottom_area` 下的 `InputMethodBottomView` 内按资源名识别 `input_bottom_button_left` 和 `input_bottom_button_right`。进入方法时临时保留非纯色图标。退出时仅当按钮仍在原窗口、原父容器中，且背景已变成透明色，才放回同一个 Drawable。插件设置的新图标、着色、按压状态和监听器照常由插件管理。每次调用结束即释放引用。
+
+[隔离测试](../tests/device/GlassCheck.java) 模拟背景清空、点击监听、插件主动换图、单侧缺失和视图移除。实机复测还需要检查左右图标的可见性，单看视图坐标无法发现该问题。上述尺寸只用于说明复现场景，代码不依赖固定位置或尺寸。
 
 ## 集成注意事项
 

@@ -39,8 +39,8 @@ public final class ScanCheck {
         if (frame == null || paste == null || plugin == null) {
             throw new AssertionError("Missing or ambiguous DEX target");
         }
-        if (args.length > 4 && !args[4].equals(paste.dispatch())) {
-            throw new AssertionError("Unexpected dispatch for the reference APK: " + paste.dispatch());
+        if (args.length > 4 && !args[4].equals(paste.getDispatch())) {
+            throw new AssertionError("Unexpected dispatch for the reference APK: " + paste.getDispatch());
         }
         long cold = SystemClock.elapsedRealtime() - start;
         System.out.println("PASS " + frame + " " + paste + " " + plugin);

@@ -13,7 +13,11 @@
 | 系统图片能力 | 在插件中查找 `is_support_miui_super_clipboard` 的使用位置，确认查询应用信息、框架 URI 支持及 `commitContent` 的调用。 |
 | Glide | 只分析小米插件内的清单解析入口。检查模块字符串、静态方法签名及取包名后紧接着查询应用信息的顺序。加载时再确认类加载器。 |
 
-具体实现见 [PasteDex](../src/main/java/dev/hgnk/bimelayoutfix/PasteDex.java)、[PanelDex](../src/main/java/dev/hgnk/bimelayoutfix/PanelDex.java) 和 [TargetStore](../src/main/java/dev/hgnk/bimelayoutfix/TargetStore.java)。
+具体实现见 [PasteDex](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteDex.kt)、[PanelDex](../src/main/kotlin/dev/hgnk/bimelayoutfix/PanelDex.kt) 和 [TargetStore](../src/main/kotlin/dev/hgnk/bimelayoutfix/TargetStore.kt)。
+
+## 磨砂入口的例外
+
+13.4 的磨砂处理在首次绘制前就会清空图标。为了让首次打开键盘也受保护，[GlassHook](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassHook.kt) 在已知的控制器中同步匹配唯一静态签名，避免等待后台扫描或在主线程扫描 APK。方法改名不影响匹配。控制器类名、参数类型或系统插件资源名变化时需要重新检查。[匹配测试](../src/test/kotlin/dev/hgnk/bimelayoutfix/GlassHookTest.kt) 覆盖改名、相似方法、缺失和歧义。
 
 ## 启动与缓存
 

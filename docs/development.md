@@ -1,18 +1,19 @@
 # 开发与测试
 
-本工程使用 Java 17。框架回调负责取得输入、执行变更和释放资源。布局计算和候选选择可以单独运行，无需启动输入法。
+模块使用 AGP 内置的 Kotlin 支持，编译器与标准库均为 2.4.21，JVM 目标版本为 17。入口类和 LSPosed 作用域保持不变。Java 测试通过编译后的接口调用模块，Python 脚本负责设备验证。框架回调负责取得输入、执行变更和释放资源，布局计算和候选选择可以单独运行。
 
 ## 从哪一层开始改
 
 | 要改的行为 | 入口 | 需要保留的约束 |
 | --- | --- | --- |
-| 进程和功能安装 | [BaiduLayout](../src/main/java/dev/hgnk/bimelayoutfix/BaiduLayout.java)、[BaiduIme](../src/main/java/dev/hgnk/bimelayoutfix/BaiduIme.java) | 检查主进程、首包和系统底栏资源。这里集中放稳定的宿主名称。 |
-| 按键、候选区和底栏位置 | [LayoutHooks](../src/main/java/dev/hgnk/bimelayoutfix/LayoutHooks.java) → [LayoutRules](../src/main/java/dev/hgnk/bimelayoutfix/LayoutRules.java) | 使用本次测量结果，保留百度的触摸区和边界上报。 |
-| 手势区、窗口和高度分配 | [GestureBar](../src/main/java/dev/hgnk/bimelayoutfix/GestureBar.java)、[PanelSpace](../src/main/java/dev/hgnk/bimelayoutfix/PanelSpace.java) | 仅还原模块接管的窗口和布局参数。 |
-| 插件加载、图片预览 | [ClipboardSupport](../src/main/java/dev/hgnk/bimelayoutfix/ClipboardSupport.java) → [ImageHooks](../src/main/java/dev/hgnk/bimelayoutfix/ImageHooks.java) → [ThumbnailManifest](../src/main/java/dev/hgnk/bimelayoutfix/ThumbnailManifest.java) | 先处理插件自己的 Glide，再声明能力。按插件类加载器区分，保持弱引用。 |
-| 剪贴板候选内容和有效期 | [PasteOffer](../src/main/java/dev/hgnk/bimelayoutfix/PasteOffer.java)、[PasteTime](../src/main/java/dev/hgnk/bimelayoutfix/PasteTime.java) | 显式传入时间。按条目分类，避免保留原始剪贴板、URI 和输入连接。 |
-| 候选显示、关闭、点击 | [QuickPaste](../src/main/java/dev/hgnk/bimelayoutfix/QuickPaste.java) → [PasteSession](../src/main/java/dev/hgnk/bimelayoutfix/PasteSession.java) → [PasteState](../src/main/java/dev/hgnk/bimelayoutfix/PasteState.java) | 只在允许的回调中读取，视图与反射细节在 [PasteBindings](../src/main/java/dev/hgnk/bimelayoutfix/PasteBindings.java)。 |
-| 输入法或插件升级 | [PasteDex](../src/main/java/dev/hgnk/bimelayoutfix/PasteDex.java)、[PanelDex](../src/main/java/dev/hgnk/bimelayoutfix/PanelDex.java)、[DexNames](../src/main/java/dev/hgnk/bimelayoutfix/DexNames.java) | 从调用关系找唯一目标，遇到歧义停止该项适配。缓存和线程由 [TargetStore](../src/main/java/dev/hgnk/bimelayoutfix/TargetStore.java) 管理。 |
+| 进程和功能安装 | [BaiduLayout](../src/main/kotlin/dev/hgnk/bimelayoutfix/BaiduLayout.kt)、[BaiduIme](../src/main/kotlin/dev/hgnk/bimelayoutfix/BaiduIme.kt) | 检查主进程、首包和系统底栏资源。这里集中放稳定的宿主名称。 |
+| 按键、候选区和底栏位置 | [LayoutHooks](../src/main/kotlin/dev/hgnk/bimelayoutfix/LayoutHooks.kt) → [LayoutRules](../src/main/kotlin/dev/hgnk/bimelayoutfix/LayoutRules.kt) | 使用本次测量结果，保留百度的触摸区和边界上报。 |
+| 手势区、窗口和高度分配 | [GestureBar](../src/main/kotlin/dev/hgnk/bimelayoutfix/GestureBar.kt)、[PanelSpace](../src/main/kotlin/dev/hgnk/bimelayoutfix/PanelSpace.kt) | 仅还原模块接管的窗口和布局参数。 |
+| 磨砂皮肤下的左右按钮 | [GlassHook](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassHook.kt) → [GlassButtons](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassButtons.kt) | 每次调用只保护小米底栏内两个图标被清空的背景，保留宿主新设置的图标和点击行为。 |
+| 插件加载、图片预览 | [ClipboardSupport](../src/main/kotlin/dev/hgnk/bimelayoutfix/ClipboardSupport.kt) → [ImageHooks](../src/main/kotlin/dev/hgnk/bimelayoutfix/ImageHooks.kt) → [ThumbnailManifest](../src/main/kotlin/dev/hgnk/bimelayoutfix/ThumbnailManifest.kt) | 先处理插件自己的 Glide，再声明能力。按插件类加载器区分，保持弱引用。 |
+| 剪贴板候选内容和有效期 | [PasteOffer](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteOffer.kt)、[PasteTime](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteTime.kt) | 显式传入时间。按条目分类，避免保留原始剪贴板、URI 和输入连接。 |
+| 候选显示、关闭、点击 | [QuickPaste](../src/main/kotlin/dev/hgnk/bimelayoutfix/QuickPaste.kt) → [PasteSession](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteSession.kt) → [PasteState](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteState.kt) | 只在允许的回调中读取，视图与反射细节在 [PasteBindings](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteBindings.kt)。 |
+| 输入法或插件升级 | [PasteDex](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteDex.kt)、[PanelDex](../src/main/kotlin/dev/hgnk/bimelayoutfix/PanelDex.kt)、[DexNames](../src/main/kotlin/dev/hgnk/bimelayoutfix/DexNames.kt) | 从调用关系找唯一目标，遇到歧义停止该项适配。缓存和线程由 [TargetStore](../src/main/kotlin/dev/hgnk/bimelayoutfix/TargetStore.kt) 管理。 |
 
 ### 候选栏的一次更新
 
@@ -23,7 +24,8 @@
 
 ### 修改 Hook
 
-- 同一功能里相互依赖的入口放进 [HookBatch](../src/main/java/dev/hgnk/bimelayoutfix/HookBatch.java)。先注册保护逻辑，最后开启对应能力。若某个入口注册失败，已经成功的按逆序撤回。回滚表只存在于安装阶段。
+- [HookGuard](../src/main/kotlin/dev/hgnk/bimelayoutfix/HookGuard.kt) 的 `optional` 和 `guarded` 只包住模块自身的操作。宿主的 `chain.proceed()` 保持原来的返回值和异常，退出时需要的清理放在 `finally` 中。
+- 同一功能里相互依赖的入口放进 [HookBatch](../src/main/kotlin/dev/hgnk/bimelayoutfix/HookBatch.kt)。先注册保护逻辑，最后开启对应能力。若某个入口注册失败，已经成功的按逆序撤回。回滚表只存在于安装阶段。
 - 可以独立失败的功能分别安装。候选视图和快捷粘贴的临时观察只负责等待首次定位，长期 Hook 不持有启动阶段的回滚表。
 - 新的混淆名称只放在测试样本中。升级适配先检查[定位条件](dexkit.md)，必要时更新缓存格式版本，并用[改名样本](../tests/renamed_dex.py)复核。
 - 日志仅保留功能、耗时或异常类别。使用合成样本调试，避免把真实输入、剪贴板、设备标识或截图加入源码。
@@ -75,7 +77,9 @@ python tests/run_device_checks.py -s SERIAL --images
 python tests/run_dex_checks.py -s SERIAL
 ```
 
-设备测试脚本使用独立进程，不安装应用、不操作界面、不调用真实剪贴板。`--images` 用设备中的百度应用清单和系统插件复测 Glide 初始化，再用模拟文件提供方和输入连接检查合成图片，详见[验证范围](clipboard.md#验证范围)。DexKit 检查需先运行 `assembleRelease`，会临时上传未签名模块和测试 JAR，检查标准版与系统插件的实际调用链和缓存复用，结束后清理测试文件。
+两个脚本都需要先运行 `assembleRelease`。[测试编译器](../tests/release_build.py) 以发布版的 Kotlin 类为编译依赖。脚本将未签名模块 APK 和测试 JAR 临时上传到设备，在独立进程中使用 APK 内的代码和 Kotlin 运行库。结束后清理测试文件，不安装应用、不操作界面、不调用真实剪贴板。
+
+`run_device_checks.py` 使用真实 Android 视图检查布局和[磨砂图标恢复](../tests/device/GlassCheck.java)。`--images` 用设备中的百度应用清单和系统插件复测 Glide 初始化，再用模拟文件提供方和输入连接检查合成图片，详见[验证范围](clipboard.md#验证范围)。`run_dex_checks.py` 检查标准版与系统插件的实际调用链和缓存复用。
 
 在已知的标准版 13.4.0.13 上，可用 `python tests/run_dex_checks.py -s SERIAL --expect-dispatch tk` 对照分发入口。检查还会在独立目录里清空插件缓存的一项，确认只修复插件缓存，然后切换到十个目标均改名的合成 APK。其他版本省略这个参数。
 

@@ -16,7 +16,7 @@
 - 系统已决定加载输入法底栏时，`InputMethodServiceInjector.addMiuiBottomView` 先调用 `InputMethodModuleManager.loadDex`，随后用插件的类加载器调用 `InputMethodBottomManager.addMiuiBottomView`。这部分代码在输入法进程内执行。
 - `MiuiClipboardManager.init` 会先确认框架能处理 URI，再通过 `InputMethodUtil.hasBooleanMetaData` 查询当前输入法的声明，结果保存在 `sIsCurrentImeSupportSuperClipboard`。若等到第一次点击剪贴板才改声明，初始化时缓存的值可能已经生效。
 
-[ClipboardSupport](../src/main/java/dev/hgnk/bimelayoutfix/ClipboardSupport.java) 在原始加载方法成功返回后取得插件类加载器。[ImageHooks](../src/main/java/dev/hgnk/bimelayoutfix/ImageHooks.java) 检查类加载器、URI 支持方法和提交方法签名，再注册 Glide 初始化和能力查询。仅当包名为 `com.baidu.input`、查询键完全匹配且插件可见时直接返回支持。其他查询交还原方法。同一个插件类加载器只注册一次。缺少相关接口时保留原行为，布局处理可单独工作。
+[ClipboardSupport](../src/main/kotlin/dev/hgnk/bimelayoutfix/ClipboardSupport.kt) 在原始加载方法成功返回后取得插件类加载器。[ImageHooks](../src/main/kotlin/dev/hgnk/bimelayoutfix/ImageHooks.kt) 检查类加载器、URI 支持方法和提交方法签名，再注册 Glide 初始化和能力查询。仅当包名为 `com.baidu.input`、查询键完全匹配且插件可见时直接返回支持。其他查询交还原方法。同一个插件类加载器只注册一次。缺少相关接口时保留原行为，布局处理可单独工作。
 
 ## 打开含图片的系统剪贴板时闪退
 
@@ -33,7 +33,7 @@ Caused by: ClassNotFoundException: com.baidu.input.talos.naextension.glide.Glide
 
 系统组件在百度进程里运行，拥有独立的类加载器。组件 5.7.8 内置的 Glide 在初始化时根据应用上下文的包名读取清单中的 `GlideModule` 声明。标准版声明了百度专有的 `GlideImeVideoModule`，小米版和底栏组件均未声明它。插件拿到标准版的清单后，用自己的类加载器反射这个类，导致主线程异常退出。纯文本列表通常不触发这次初始化，点开有图片的列表时甚至还没进行图片粘贴。
 
-[ThumbnailManifest.java](../src/main/java/dev/hgnk/bimelayoutfix/ThumbnailManifest.java) 只作用于插件类加载器内经签名检查的 `com.bumptech.glide.b.b(Context, GeneratedAppGlideModule)`。在 5.7.8 中，该方法首次取包名后立即调用 `getApplicationInfo(GET_META_DATA)`。1.1.1 传入一个局部上下文，首次查询指向插件自己的清单，随后恢复为宿主上下文。退出初始化时也会关闭该作用域。无需全局修改 `PackageManager`、删除百度清单项或对 Glide 的异常做全局拦截。
+[ThumbnailManifest.kt](../src/main/kotlin/dev/hgnk/bimelayoutfix/ThumbnailManifest.kt) 只作用于插件类加载器内经签名检查的 `com.bumptech.glide.b.b(Context, GeneratedAppGlideModule)`。在 5.7.8 中，该方法首次取包名后立即调用 `getApplicationInfo(GET_META_DATA)`。1.1.1 传入一个局部上下文，首次查询指向插件自己的清单，随后恢复为宿主上下文。退出初始化时也会关闭该作用域。无需全局修改 `PackageManager`、删除百度清单项或对 Glide 的异常做全局拦截。
 
 1.2.1 起通过 [DexKit](dexkit.md) 在系统插件中检查清单解析和包名查询的调用顺序，动态解析上述类名与方法名。若系统组件改变初始化顺序或入口签名，仍需重新核实。无法识别初始化入口或百度进程无法查询插件包时，模块不主动开启图片能力。布局修复独立运行。
 

@@ -25,6 +25,7 @@ public final class DeviceChecks {
             Context root = (Context) thread.getMethod("getSystemContext").invoke(vm);
             Context ctx = new ContextThemeWrapper(root, android.R.style.Theme_Material_Light_NoActionBar);
             checkPanel(ctx);
+            GlassCheck.run(ctx);
             PasteCheck.run(ctx);
             if (args.length == 1) {
                 ImageCheck.run(ctx, new PathClassLoader(args[0], ClassLoader.getSystemClassLoader()));

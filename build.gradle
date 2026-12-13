@@ -1,9 +1,16 @@
+// Keep AGP's built-in Kotlin compiler aligned with the runtime used by DexKit.
+buildscript {
+    dependencies {
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21'
+    }
+}
+
 plugins {
     id 'com.android.application' version '9.4.0'
 }
 
 def moduleId = 'dev.hgnk.bimelayoutfix'
-def moduleVersion = '1.2.2'
+def moduleVersion = '1.3.0'
 
 android {
     namespace = moduleId
@@ -13,7 +20,7 @@ android {
         applicationId = moduleId
         minSdk = 33
         targetSdk = 37
-        versionCode = 10
+        versionCode = 12
         versionName = moduleVersion
     }
 
@@ -29,7 +36,7 @@ dependencies {
     compileOnly xposed
     testImplementation xposed
     implementation 'org.luckypray:dexkit:2.3.1'
-    // DexKit's Java overloads expose Kotlin types in their signatures.
+    // Shared by our Kotlin entry points and DexKit.
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
     testImplementation 'junit:junit:4.13.2'
 }
@@ -46,7 +53,7 @@ tasks.register('sourceZip', Zip) {
             include 'LICENSE', 'README.md', 'CHANGELOG.md'
             include 'build.gradle', 'settings.gradle', 'gradle.properties', 'gradlew.bat'
             include 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties'
-            include 'src/**/*.java', 'src/**/*.xml', 'src/main/resources/META-INF/xposed/*'
+            include 'src/**/*.kt', 'src/**/*.java', 'src/**/*.xml', 'src/main/resources/META-INF/xposed/*'
             include 'docs/**/*.md', 'tests/**/*.java', 'tests/**/*.py'
         }
         from('gradlew') {
