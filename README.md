@@ -47,6 +47,8 @@
 
 反馈时请注明系统、百度输入法和模块版本，以及问题出现在哪个入口。复现布局问题时可补充皮肤、高度和手势提示线状态。无需提供真实剪贴板内容或完整的系统转储。
 
-## 许可证
+## 许可证与复用
 
-本项目采用 [GPL-3.0-or-later](LICENSE)。Gradle Wrapper 保留其原有许可声明。仓库不包含百度输入法、HyperClipFix 或系统组件的安装包及反编译源码。
+本项目的原创代码、测试和文档采用 [WTFPL 第 2 版](LICENSE)（SPDX 标识符 `WTFPL`）。欢迎直接复制、修改、合入其他项目或再分发，无需另行授权或署名。此授权也适用于 [1.2.2 对应提交 `9b89cc2`](https://github.com/Higanoneko/BaiduIMELayoutFix/tree/9b89cc22ad3184c0d42c2a9273f2b19299ab2340) 中的原创实现。
+
+Gradle Wrapper、DexKit、Kotlin 标准库等第三方组件保留各自的许可证和版权声明。仓库不包含百度输入法、HyperClipFix 或系统组件的安装包及反编译源码。

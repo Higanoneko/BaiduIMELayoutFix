@@ -1,6 +1,8 @@
 # 适配建议：百度输入法标准版的系统剪贴板图片预览
 
-想补充一个百度输入法适配中遇到的图片预览问题，供 HyperClipFix 后续支持系统剪贴板图片时参考。
+HyperClipFix 2.0.13 已有图片保存和预览相关处理。想补充一个我在适配百度输入法时遇到的 Glide 初始化问题，供排查兼容性时参考。
+
+欢迎直接将 [BaiduIMELayoutFix 的图片适配代码](https://github.com/Higanoneko/BaiduIMELayoutFix/blob/main/src/main/java/dev/hgnk/bimelayoutfix/ImageHooks.java) 合入 HyperClipFix。我的原创实现按 [WTFPL 第 2 版](https://github.com/Higanoneko/BaiduIMELayoutFix/blob/main/LICENSE) 授权，可以复制、修改和再分发，无需另行授权或署名。第三方组件按各自许可使用。
 
 环境为 HyperOS 4.0.36.0、Android 17、系统组件 `com.miui.phrase` 5.7.8、百度输入法标准版 13.3.10.1，小米版 10.6.125.171 用于对照。
 

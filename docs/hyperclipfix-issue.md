@@ -6,6 +6,10 @@
 
 期望宿主应用的避让边界与输入法实际可见内容的上沿一致。
 
+我对照百度输入法小米版，在 [BaiduIMELayoutFix](https://github.com/Higanoneko/BaiduIMELayoutFix) 里做了独立适配。**欢迎直接把需要的代码合入 HyperClipFix。** 我写的实现按 [WTFPL 第 2 版](https://github.com/Higanoneko/BaiduIMELayoutFix/blob/main/LICENSE) 授权，可以直接复制、修改和再分发，无需另行联系我或保留署名。第三方依赖仍按各自的许可证使用。
+
+在我测过的皮肤和键盘高度下，候选栏错位、首按上移和手势提示线附近的多余留白已基本解决。实现也考虑了向后兼容。布局按当前窗口的实测尺寸判断，DexKit 按调用关系定位候选分发入口。13.3.10.1 的旧签名有回归用例，13.4.0.13 的新入口通过了实际 APK 扫描。后续版本如果改变了调用逻辑，还需要重新验证。
+
 ## 环境
 
 | 组件 | 版本 |
