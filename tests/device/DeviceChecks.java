@@ -28,7 +28,9 @@ public final class DeviceChecks {
             GlassCheck.run(ctx);
             PasteCheck.run(ctx);
             if (args.length == 1) {
-                ImageCheck.run(ctx, new PathClassLoader(args[0], ClassLoader.getSystemClassLoader()));
+                ClassLoader plugin = new PathClassLoader(args[0], ClassLoader.getSystemClassLoader());
+                GlassNightCheck.run(ctx, plugin);
+                ImageCheck.run(ctx, plugin);
             }
             System.exit(0);
         } catch (Throwable t) {

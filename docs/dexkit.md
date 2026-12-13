@@ -19,6 +19,8 @@
 
 13.4 的磨砂处理在首次绘制前就会清空图标。为了让首次打开键盘也受保护，[GlassHook](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassHook.kt) 在已知的控制器中同步匹配唯一静态签名，避免等待后台扫描或在主线程扫描 APK。方法改名不影响匹配。控制器类名、参数类型或系统插件资源名变化时需要重新检查。[匹配测试](../src/test/kotlin/dev/hgnk/bimelayoutfix/GlassHookTest.kt) 覆盖改名、相似方法、缺失和歧义。
 
+1.3.1 另外匹配 `Drawable (View, CornerRadii, boolean, boolean, int)` 这一唯一静态方法。两条磨砂刷新路径都把实际夜间标志作为第一个布尔值传入。仅当第一个参数是标记为 `com.baidu.input.ime.glass.carrier` 的视图且方法返回 Drawable 时启用配色校正。[工厂测试](../src/test/kotlin/com/baidu/input/ime/glass/GlassFactoryTest.kt) 检查改名、相似签名和歧义。若入口失配，仍保留 1.3.0 的图标恢复功能。
+
 ## 启动与缓存
 
 - 百度端在后台共享一次扫描。第一次测量若先于扫描完成，临时观察 Android 交给当前输入法的候选视图。匹配到对应容器后撤销临时观察。快捷粘贴若先触发，只在原编辑器仍活跃且未超过两秒时重新交给宿主判断。

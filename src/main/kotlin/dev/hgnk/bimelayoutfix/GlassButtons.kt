@@ -39,11 +39,13 @@ internal class GlassButtons private constructor(private val left: Icon?, private
             return if (first == null && second == null) null else GlassButtons(first, second)
         }
 
-        fun from(bar: ViewGroup): GlassButtons? {
+        fun from(bar: ViewGroup) = withButtons(bar, ::capture)
+
+        inline fun <T> withButtons(bar: ViewGroup, use: (ImageView?, ImageView?) -> T): T? {
             for (i in 0 until bar.childCount) {
                 val plugin = bar.getChildAt(i) as? ViewGroup ?: continue
                 if (plugin.javaClass.name != "com.miui.inputmethod.InputMethodBottomView") continue
-                return capture(plugin.button("input_bottom_button_left"), plugin.button("input_bottom_button_right"))
+                return use(plugin.button("input_bottom_button_left"), plugin.button("input_bottom_button_right"))
             }
             return null
         }

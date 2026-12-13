@@ -9,7 +9,7 @@
 | 进程和功能安装 | [BaiduLayout](../src/main/kotlin/dev/hgnk/bimelayoutfix/BaiduLayout.kt)、[BaiduIme](../src/main/kotlin/dev/hgnk/bimelayoutfix/BaiduIme.kt) | 检查主进程、首包和系统底栏资源。这里集中放稳定的宿主名称。 |
 | 按键、候选区和底栏位置 | [LayoutHooks](../src/main/kotlin/dev/hgnk/bimelayoutfix/LayoutHooks.kt) → [LayoutRules](../src/main/kotlin/dev/hgnk/bimelayoutfix/LayoutRules.kt) | 使用本次测量结果，保留百度的触摸区和边界上报。 |
 | 手势区、窗口和高度分配 | [GestureBar](../src/main/kotlin/dev/hgnk/bimelayoutfix/GestureBar.kt)、[PanelSpace](../src/main/kotlin/dev/hgnk/bimelayoutfix/PanelSpace.kt) | 仅还原模块接管的窗口和布局参数。 |
-| 磨砂皮肤下的左右按钮 | [GlassHook](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassHook.kt) → [GlassButtons](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassButtons.kt) | 每次调用只保护小米底栏内两个图标被清空的背景，保留宿主新设置的图标和点击行为。 |
+| 磨砂皮肤下的左右按钮 | [GlassHook](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassHook.kt)、[GlassButtons](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassButtons.kt)、[GlassTint](../src/main/kotlin/dev/hgnk/bimelayoutfix/GlassTint.kt) | 分开处理图标丢失和主题错色。只在磨砂层激活时纠正反色，退出时检查颜色归属。 |
 | 插件加载、图片预览 | [ClipboardSupport](../src/main/kotlin/dev/hgnk/bimelayoutfix/ClipboardSupport.kt) → [ImageHooks](../src/main/kotlin/dev/hgnk/bimelayoutfix/ImageHooks.kt) → [ThumbnailManifest](../src/main/kotlin/dev/hgnk/bimelayoutfix/ThumbnailManifest.kt) | 先处理插件自己的 Glide，再声明能力。按插件类加载器区分，保持弱引用。 |
 | 剪贴板候选内容和有效期 | [PasteOffer](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteOffer.kt)、[PasteTime](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteTime.kt) | 显式传入时间。按条目分类，避免保留原始剪贴板、URI 和输入连接。 |
 | 候选显示、关闭、点击 | [QuickPaste](../src/main/kotlin/dev/hgnk/bimelayoutfix/QuickPaste.kt) → [PasteSession](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteSession.kt) → [PasteState](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteState.kt) | 只在允许的回调中读取，视图与反射细节在 [PasteBindings](../src/main/kotlin/dev/hgnk/bimelayoutfix/PasteBindings.kt)。 |
@@ -79,7 +79,7 @@ python tests/run_dex_checks.py -s SERIAL
 
 两个脚本都需要先运行 `assembleRelease`。[测试编译器](../tests/release_build.py) 以发布版的 Kotlin 类为编译依赖。脚本将未签名模块 APK 和测试 JAR 临时上传到设备，在独立进程中使用 APK 内的代码和 Kotlin 运行库。结束后清理测试文件，不安装应用、不操作界面、不调用真实剪贴板。
 
-`run_device_checks.py` 使用真实 Android 视图检查布局和[磨砂图标恢复](../tests/device/GlassCheck.java)。`--images` 用设备中的百度应用清单和系统插件复测 Glide 初始化，再用模拟文件提供方和输入连接检查合成图片，详见[验证范围](clipboard.md#验证范围)。`run_dex_checks.py` 检查标准版与系统插件的实际调用链和缓存复用。
+`run_device_checks.py` 使用真实 Android 视图检查布局和[磨砂图标恢复](../tests/device/GlassCheck.java)。`--images` 在独立进程中调用系统插件 5.7.8 的配色方法，验证[深浅色切换](../tests/device/GlassNightCheck.java)，再检查 Glide 初始化和合成图片，详见[验证范围](clipboard.md#验证范围)。`run_dex_checks.py` 检查标准版与系统插件的实际调用链和缓存复用。
 
 在已知的标准版 13.4.0.13 上，可用 `python tests/run_dex_checks.py -s SERIAL --expect-dispatch tk` 对照分发入口。检查还会在独立目录里清空插件缓存的一项，确认只修复插件缓存，然后切换到十个目标均改名的合成 APK。其他版本省略这个参数。
 

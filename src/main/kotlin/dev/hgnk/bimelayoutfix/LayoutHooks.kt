@@ -27,6 +27,7 @@ internal class LayoutHooks(private val api: XposedInterface, private val barId: 
         api.hook(insets).intercept { chain ->
             // Keep Baidu's completed insets and touch region intact.
             val result = chain.proceed()
+            optional { GlassHook.afterLayout() }
             if (!failed) guarded(::disable) { gestureBar.update(chain.thisObject as InputMethodService, barId) }
             result
         }
