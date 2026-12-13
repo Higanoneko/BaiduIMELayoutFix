@@ -3,6 +3,7 @@ plugins {
 }
 
 def moduleId = 'dev.hgnk.bimelayoutfix'
+def moduleVersion = '1.2.2'
 
 android {
     namespace = moduleId
@@ -12,8 +13,8 @@ android {
         applicationId = moduleId
         minSdk = 33
         targetSdk = 37
-        versionCode = 3
-        versionName = '1.0.1'
+        versionCode = 10
+        versionName = moduleVersion
     }
 
     compileOptions {
@@ -24,6 +25,39 @@ android {
 
 dependencies {
     // LSPosed provides this API inside the target process.
-    compileOnly 'io.github.libxposed:api:102.0.0@aar'
+    def xposed = 'io.github.libxposed:api:102.0.0@aar'
+    compileOnly xposed
+    testImplementation xposed
+    implementation 'org.luckypray:dexkit:2.3.1'
+    // DexKit's Java overloads expose Kotlin types in their signatures.
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.4.21'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// Keep local diagnostics, signing files and APKs out of source distributions.
+tasks.register('sourceZip', Zip) {
+    group = 'build'
+    description = 'Archive the standalone module, tests and developer documentation.'
+    archiveFileName = "${rootProject.name}-${moduleVersion}-source.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    includeEmptyDirs = false
+    into(rootProject.name) {
+        from(projectDir) {
+            include 'LICENSE', 'README.md', 'CHANGELOG.md'
+            include 'build.gradle', 'settings.gradle', 'gradle.properties', 'gradlew.bat'
+            include 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties'
+            include 'src/**/*.java', 'src/**/*.xml', 'src/main/resources/META-INF/xposed/*'
+            include 'docs/**/*.md', 'tests/**/*.java', 'tests/**/*.py'
+        }
+        from('gradlew') {
+            filePermissions { unix('rwxr-xr-x') }
+        }
+        // Zip excludes Git dotfiles by default. Keep that setting local to this task.
+        ['.gitattributes', '.gitignore'].each { rule ->
+            def content = providers.fileContents(layout.projectDirectory.file(rule)).asText
+            from(resources.text.fromString(content.get()).asFile('UTF-8')) {
+                rename { rule }
+            }
+        }
+    }
 }

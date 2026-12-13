@@ -1,8 +1,10 @@
 package dev.hgnk.bimelayoutfix;
 
 import static dev.hgnk.bimelayoutfix.LayoutRules.fitBehindHandle;
+import static dev.hgnk.bimelayoutfix.LayoutRules.reclaimPanelSpace;
 import static dev.hgnk.bimelayoutfix.LayoutRules.removeExtraMargin;
 import static dev.hgnk.bimelayoutfix.LayoutRules.restoreCandidateHeight;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -33,6 +35,49 @@ public class LayoutRulesTest {
         assertTrue(restoreCandidateHeight(1616, 1616, 1046, 570));
         assertFalse(restoreCandidateHeight(1429, 1429, 549, 699));
         assertTrue(restoreCandidateHeight(1429, 1429, 549, 880));
+    }
+
+    @Test public void panelExpandsWhenTypingAfterLeavingTallCorpusPanel() {
+        // The host grows from 1959 to 2480 while fullscreenArea is still fixed at 1076.
+        assertEquals(1076, reclaimPanelSpace(1076, 1076, 1959, 1959, 0));
+        int corrected = reclaimPanelSpace(1076, 1076, 2480, 1959, 0);
+        assertEquals(1597, corrected);
+        assertEquals(2480, corrected + 718 + 165);
+        assertEquals(corrected, reclaimPanelSpace(1339, 1339, 2480, 2222, 0));
+        assertTrue(restoreCandidateHeight(corrected, corrected, 879, 718));
+        assertEquals(corrected, reclaimPanelSpace(corrected, corrected, 2480, 2480, 0));
+    }
+
+    @Test public void reclaimOnlyUnallocatedSpaceOutsideTheBarMargin() {
+        assertEquals(1470, reclaimPanelSpace(1076, 1076, 2480, 1959, 127));
+        assertEquals(1429, reclaimPanelSpace(1429, 1429, 2420, 2293, 127));
+        assertEquals(1429, reclaimPanelSpace(1429, 1429, 2420, 2300, 127));
+        assertEquals(1429, reclaimPanelSpace(1429, 1429, 2420, 2293, -39));
+    }
+
+    @Test public void coldStartAndCorpusReturnKeepTheSameScreenPosition() {
+        int windowHeight = 2480;
+        int keys = 718;
+        int bar = 165;
+        // Short windows observed after cold start, after the corpus panel and
+        // before the original 258 px jump. Each window is anchored at the bottom.
+        for (int previousWindow : new int[]{2293, 2315, 2222}) {
+            int fixed = previousWindow - keys - bar;
+            int target = reclaimPanelSpace(fixed, fixed, windowHeight, previousWindow, 0);
+            assertEquals(fixed + windowHeight - previousWindow, target);
+            assertEquals(windowHeight, target + keys + bar);
+            // Neither a pending resize nor an already resized stack should grow again.
+            assertEquals(target, reclaimPanelSpace(target, fixed, windowHeight, previousWindow, 0));
+            assertEquals(target, reclaimPanelSpace(target, target, windowHeight, windowHeight, 0));
+        }
+    }
+
+    @Test public void noGrowthForPendingOrUnreservedLayouts() {
+        assertEquals(-2, reclaimPanelSpace(-2, 1076, 2480, 1959, 0));
+        assertEquals(0, reclaimPanelSpace(0, 0, 2480, 1959, 0));
+        assertEquals(1597, reclaimPanelSpace(1597, 1076, 2480, 1959, 0));
+        assertEquals(1597, reclaimPanelSpace(1597, 1597, 2480, 2580, 0));
+        assertEquals(1597, reclaimPanelSpace(1597, 1597, 2480, 0, 0));
     }
 
     @Test public void unboundedOrUnreservedLayoutIsLeftAlone() {

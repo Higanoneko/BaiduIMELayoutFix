@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">BaiduIMELayoutFix</string>
-    <string name="description">修复百度输入法标准版在 MIUI / HyperOS 上的候选栏错位与底部空白。需先启用系统全面屏键盘优化。</string>
+    <string name="description">修复百度输入法标准版的候选栏错位与底部空白，适配小米系统图片剪贴板和候选栏快捷粘贴。需先启用全面屏键盘优化。</string>
 </resources>

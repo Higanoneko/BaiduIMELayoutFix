@@ -51,6 +51,15 @@ def inspect(dump, expected="com.baidu.input", bar_hidden=False, window=None):
                     raise ValueError("Missing or ambiguous IME " + field + " insets.")
                 # A positive value means the host may reserve too much space.
                 gaps["extra_" + field.lower() + "_top"] = top - int(values[0])
+            # A bottom-aligned window can grow upwards between two keystrokes.
+            # Compare screen coordinates across those snapshots, not local Y.
+            frames = re.findall(r"\bframe=\[-?\d+,(-?\d+)\]\[-?\d+,(-?\d+)\]", window)
+            if len(frames) == 1:
+                origin, end = map(int, frames[0])
+                gaps["window_height_delta"] = end - origin - (decor[3] - decor[1])
+                panel_y = origin + panel[1]
+                print(f"screen_y content={origin + top} keys={panel_y + keys[1]} "
+                      f"bar={panel_y + bar[1]} bottom={panel_y + bar[3]}")
     print(ime[1], "keys", keys, "bar", bar, "panel", panel)
     print(" ".join(f"{k}={v}px" for k, v in gaps.items()))
     return all(abs(v) <= 1 for v in gaps.values()) and keys[3] > keys[1] and cand[3] > cand[1]
@@ -82,8 +91,9 @@ if __name__ == "__main__":
     )
     insets_command = (
         "dumpsys window windows | awk '/Window #[0-9]+ Window\\{/ "
-        "{ime=($0 ~ / InputMethod\\}/); next} ime && /mGivenContentInsets|mGivenVisibleInsets/ "
-        "{print}' | grep -Eo 'mGiven(Content|Visible)Insets=\\[0,-?[0-9]+\\]'"
+        "{ime=($0 ~ / InputMethod\\}/); next} ime && /mGivenContentInsets|mGivenVisibleInsets|Frames:/ "
+        "{print}' | grep -Eo 'mGiven(Content|Visible)Insets=\\[0,-?[0-9]+\\]|"
+        "frame=\\[-?[0-9]+,-?[0-9]+\\]\\[-?[0-9]+,-?[0-9]+\\]'"
     )
     try:
         data = read_device(args.serial, command)

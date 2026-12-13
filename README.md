@@ -1,21 +1,30 @@
 # BaiduIMELayoutFix
 
-修复百度输入法标准版在 MIUI / HyperOS 启用「全面屏键盘优化」后的候选栏错位、手势提示线下方多余留白，以及反复开关底栏后可用区域缩小的问题。
+适用于 MIUI / HyperOS 的 LSPosed 模块。为百度输入法标准版修正全面屏键盘底栏布局，恢复系统剪贴板的图片预览和百度候选栏的快捷粘贴。
 
-本项目是独立的 LSPosed 模块，也可作为 HyperClipFix 适配百度输入法的参考实现。模块只处理 `com.baidu.input` 主进程中的视图布局。它不启用系统底栏，不访问剪贴板、输入内容或网络，不申请 Android 权限。
+**系统需要先启用「全面屏键盘优化」。** 模块只在百度输入法标准版 `com.baidu.input` 的主进程中运行。
 
-[适配原理与局限](docs/layout.md) · [HyperClipFix Issue 草稿](docs/hyperclipfix-issue.md) · [布局判断](src/main/java/dev/hgnk/bimelayoutfix/LayoutRules.java) · [测试用例](src/test/java/dev/hgnk/bimelayoutfix/LayoutRulesTest.java)
+## 能解决什么
+
+| 位置 | 效果 |
+| --- | --- |
+| [键盘和系统底栏](docs/layout.md) | 修正候选栏错位、手势提示线附近的重复留白，以及换肤、调整高度或退出「灵感语录」后首按时整块键盘上移。按当前窗口实测尺寸处理。 |
+| [系统底栏右侧的剪贴板](docs/clipboard.md) | 让兼容的小米插件预览和提交图片，修复插件首次加载缩略图时的 Glide 冲突。 |
+| [百度原生候选栏](docs/quick-paste.md) | 复制图片后打开普通文本框，符合条件时显示「【图片】」。点按后由当前应用执行粘贴。也支持文件、图文和 HTML。 |
+| [百度工具栏里的剪贴板](docs/clipboard.md#百度自带的剪贴板) | 保留百度原有的文字历史。标准版 13.4.0.13 的这个面板没有图片缩略图，查看图片历史请用系统底栏。 |
+
+快捷粘贴沿用百度的候选设置和 120 秒时间窗口。密码框、敏感剪贴板和小米标记的验证码会被跳过。图片能否插入取决于接收应用和原文件授权，启用前已丢失的历史图片无法恢复。
 
 ## 使用条件
 
 | 项目 | 要求 |
 | --- | --- |
-| 模块 | `dev.hgnk.bimelayoutfix`，1.0.1（3） |
+| 模块 | `dev.hgnk.bimelayoutfix`，1.2.2（10） |
 | 框架 | 支持 libxposed API 102 的 LSPosed 环境 |
-| 目标 | 百度输入法标准版 `com.baidu.input`，仅此一个作用域 |
-| 系统 | 最低 Android 13，系统需提供 `miui_bottom_area` 且已能显示系统底栏 |
+| 作用域 | 仅百度输入法标准版 `com.baidu.input` |
+| 系统 | Android 13 及以上，提供 `miui_bottom_area` 且已能显示系统底栏 |
 
-已验证的参考环境为 HyperOS 4.0.36.0、Android 17、系统底栏组件 5.7.8、百度输入法标准版 13.3.10.1。小米版 10.6.125.171 仅用于对照。其他 ROM 和输入法版本可能改变内部类名或布局结构。
+参考环境为 HyperOS 4.0.36.0、Android 17 和小米系统底栏组件 5.7.8。1.2.1 在百度标准版 13.4.0.13 上验证过实际界面。1.2.2 在同一版本上做了独立进程回归。具体范围见[更新记录](CHANGELOG.md)。其他 ROM、皮肤或新版输入法仍可能改变布局与调用关系。
 
 ## 安装与迁移
 
@@ -25,42 +34,18 @@
 
 从 1.0.0 迁移时，Android 会把新包识别为独立应用。请先停用旧的「百度输入法全面屏布局修复」，再启用新版。无需卸载旧包或清除输入法数据。回退时停用新版，按需重新启用旧版并重启输入法进程。
 
-## 构建
+## 数据处理
 
-在本目录使用 JDK 21 和 Android SDK 37，配置 `ANDROID_HOME` 或在本地的 `local.properties` 指定 SDK 路径。Gradle Wrapper 和依赖版本已固定，首次构建需要下载依赖。
+快捷粘贴先检查当前条目的描述，遇到可能的富内容才读取条目。模块只用文字和 URI 是否存在生成临时预览，不打开图片、不记录 URI、不写入剪贴板或百度历史、不访问网络，也不申请额外的 Android 权限。小米系统组件可按系统设置保存文件。DexKit 在输入法私有代码缓存中保存 APK 标识和定位结果。
 
-```sh
-./gradlew testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease
-```
+## 开发与反馈
 
-Windows PowerShell 下运行 `.\gradlew.bat testDebugUnitTest lintDebug lintRelease assembleDebug assembleRelease`。若在 Linux 或 macOS 解压后脚本缺少执行权限，可先运行 `chmod +x gradlew`。
+使用 JDK 21 和 Android SDK 37。在工程根目录运行 `./gradlew test lintDebug lintRelease assembleRelease`，Windows 使用 `.\gradlew.bat`。构建默认输出未签名的发布包。
 
-- 调试包位于 `build/outputs/apk/debug/`，由 Android 调试密钥签名。
-- 发布构建默认生成 `build/outputs/apk/release/BaiduIMELayoutFix-release-unsigned.apk`。对外分发前请使用自己的发布密钥签名。源码中不包含签名密钥或密码。
+- [工程结构、开发与测试](docs/development.md) · [DexKit 适配与失配处理](docs/dexkit.md)
+- [给 HyperClipFix 的布局建议](docs/hyperclipfix-issue.md) · [图片兼容建议](docs/hyperclipfix-images.md)
 
-## 验证
-
-有 Python 3 的环境可运行离线测试。数据来自模拟视图树，无需连接设备。
-
-```sh
-python -m unittest discover -s tests -v
-```
-
-真机检查需要 ADB。在空白输入框中调出标准版键盘，等动画结束后运行下列命令。多台设备时追加 `-s SERIAL`。
-
-```sh
-python tests/check_layout.py
-python tests/check_layout.py --check-insets
-```
-
-第一条检查候选区、按键、系统底栏与窗口是否贴齐。第二条还比较候选内容的实际顶部和系统收到的内容、可见区域上沿。正的 `extra_content_top` 或 `extra_visible_top` 表示系统上报边界高于可见内容，单位为 px。误差容许 1 px。
-
-`--check-insets` 仅适用于已知视图层级的标准版竖屏停靠键盘。视图和窗口信息分两次读取，切换动画中的结果需要复核。小米版对照使用 `--xiaomi`，优化关闭或横屏底栏隐藏时使用 `--bar-hidden`。两者均不配合 `--check-insets` 使用。脚本只输出布局和边界数据，无需提交完整的系统转储。
-
-## 版本与验证范围
-
-- **1.0.1** 使用新包名，整理 Hook 入口和独立工程，补充面板切换测试与顶部边界检查。沿用 1.0.0 的运行时布局判断。新包完成构建和离线验证，尚未在设备上重新安装测试。
-- **1.0.0** 在上述参考环境验证了普通键盘、拼音候选、数字及多行输入、手势提示线开关、横竖屏切换和三轮底栏开关。另在「灵感语录」面板核对过布局和输入连接状态。未穷尽第三方皮肤、手动高度和冷启动时序。
+反馈时请注明系统、百度输入法和模块版本，以及问题出现在哪个入口。复现布局问题时可补充皮肤、高度和手势提示线状态。无需提供真实剪贴板内容或完整的系统转储。
 
 ## 许可证
 

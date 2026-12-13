@@ -14,27 +14,35 @@ import java.lang.ref.WeakReference;
 @SuppressWarnings("deprecation")
 final class GestureBar {
     private WeakReference<Window> adjusted = new WeakReference<>(null);
-    private WeakReference<View> reservedArea = new WeakReference<>(null);
+    private final PanelSpace space = new PanelSpace();
     private int previousColor;
     private boolean previousContrast;
+
+    int candidateBudget(View full, int limit) {
+        return space.candidateBudget(full, limit);
+    }
 
     void update(InputMethodService ime, int barId) {
         Window window = ime.getWindow().getWindow();
         View bar = window == null ? null : window.findViewById(barId);
-        if (bar != null && !ime.isFullscreenMode() && bar.getParent() instanceof LinearLayout parent) {
-            trackReservation(parent, bar);
+        if (ime.isFullscreenMode()) {
+            space.forget();
+        } else if (bar != null && bar.getParent() instanceof LinearLayout parent) {
+            space.update(parent, bar);
+        } else {
+            space.release();
         }
         if (ime.isFullscreenMode() || !(bar instanceof ViewGroup group)
                 || group.getChildCount() == 0 || bar.getVisibility() != View.VISIBLE
                 || !(bar.getParent() instanceof LinearLayout panel)
                 || !(bar.getLayoutParams() instanceof LinearLayout.LayoutParams params)) {
-            restore();
+            restoreWindow();
             return;
         }
         WindowInsets insets = bar.getRootWindowInsets();
         if (insets == null) return;
         int nav = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-        if (nav == 0 || adjusted.get() != window) restore();
+        if (nav == 0 || adjusted.get() != window) restoreWindow();
 
         int gap = panel.getHeight() - bar.getBottom();
         if (LayoutRules.removeExtraMargin(nav, params.bottomMargin, gap)) {
@@ -66,27 +74,16 @@ final class GestureBar {
         }
     }
 
-    private void trackReservation(LinearLayout panel, View bar) {
-        View candidates = panel.findViewById(android.R.id.candidatesArea);
-        if (candidates == null || !(candidates.getParent() instanceof View full)
-                || full.getParent() != panel
-                || !(full.getLayoutParams() instanceof LinearLayout.LayoutParams params)) return;
-        if (bar.getVisibility() == View.VISIBLE) {
-            if (params.height > 0 && params.weight == 0 && reservedArea.get() != full) {
-                reservedArea = new WeakReference<>(full);
-            }
-        } else if (bar.getVisibility() == View.GONE && reservedArea.get() == full) {
-            // The MIUI plugin only shrinks this view. Without releasing its fixed
-            // height every subsequent activation subtracts another bar.
-            reservedArea.clear();
-            if (params.height > 0 && params.weight == 0) {
-                params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-                full.setLayoutParams(params);
-            }
+    void restore() {
+        try {
+            space.release();
+        } catch (RuntimeException | LinkageError ignored) {
+            // The IME may already have detached its views.
         }
+        restoreWindow();
     }
 
-    void restore() {
+    private void restoreWindow() {
         Window window = adjusted.get();
         if (window == null) return;
         adjusted.clear();
